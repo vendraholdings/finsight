@@ -1,10 +1,22 @@
 import { useNavigation } from '@react-navigation/native';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import TransactionCard from '../components/TransactionCard';
 import { useLedger } from '../context/LedgerContext';
 import { formatMoney, totals } from '../logic/insights';
-import { colors, radius, spacing } from '../theme';
+import { cardShadow, colors, fonts, radius, spacing } from '../theme';
+
+function dateHeading() {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  const d = new Date();
+  return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
+}
 
 export default function HomeScreen() {
   const navigation = useNavigation();
@@ -13,43 +25,65 @@ export default function HomeScreen() {
   const negative = balance < 0;
 
   const confirmDelete = (txn) => {
-    Alert.alert('Delete transaction?', `"${txn.name}" will be removed from your ledger.`, [
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Alert.alert('Delete Transaction?', `"${txn.name}" will be removed from your ledger.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => removeTransaction(txn.id) },
     ]);
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.brand}>FINSIGHT ✦ AI LEDGER</Text>
-        <Text style={styles.balanceLabel}>Current balance</Text>
-        <Text style={[styles.balance, negative && { color: colors.red }]}>
-          {negative ? '−' : ''}
-          {formatMoney(balance)}
-        </Text>
-        <View style={styles.pillRow}>
-          <View style={[styles.pill, { backgroundColor: colors.tealSoft }]}>
-            <Text style={[styles.pillText, { color: colors.teal }]}>↑ In {formatMoney(income)}</Text>
-          </View>
-          <View style={[styles.pill, { backgroundColor: colors.redSoft }]}>
-            <Text style={[styles.pillText, { color: colors.red }]}>↓ Out {formatMoney(expense)}</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.listHeader}>
-        <Text style={styles.sectionTitle}>Transactions</Text>
-        <Text style={styles.count}>{transactions.length}</Text>
-      </View>
-
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
         data={transactions}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => (
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <>
+            <View style={styles.header}>
+              <Text style={styles.date}>VENDRA HOLDINGS · {dateHeading().toUpperCase()}</Text>
+              <Text style={styles.titleBig}>FinSight</Text>
+            </View>
+
+            <LinearGradient
+              colors={['#2C3E50', '#101418']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.balanceCard, cardShadow]}
+            >
+              <LinearGradient
+                colors={['rgba(176,141,87,0.38)', 'rgba(176,141,87,0.08)', 'rgba(139,44,58,0.20)']}
+                start={{ x: 0, y: 1 }}
+                end={{ x: 1, y: 0 }}
+                style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
+              />
+              <View style={styles.cardTopRow}>
+                <Text style={styles.cardBrand}>VH · FinSight</Text>
+                <Text style={styles.cardTag}>AI LEDGER</Text>
+              </View>
+              <Text style={styles.cardLabel}>Balance</Text>
+              <Text style={styles.cardBalance}>
+                {negative ? '−' : ''}
+                {formatMoney(balance)}
+              </Text>
+              <View style={styles.cardBottomRow}>
+                <Text style={styles.cardIn}>↑ {formatMoney(income)} in</Text>
+                <Text style={styles.cardOut}>↓ {formatMoney(expense)} out</Text>
+              </View>
+            </LinearGradient>
+
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>Latest Transactions</Text>
+              <Text style={styles.count}>{transactions.length}</Text>
+            </View>
+          </>
+        }
+        renderItem={({ item, index }) => (
           <TransactionCard
             txn={item}
+            isFirst={index === 0}
+            isLast={index === transactions.length - 1}
             onPress={() => navigation.navigate('AddTransaction', { id: item.id })}
             onLongPress={() => confirmDelete(item)}
           />
@@ -67,18 +101,24 @@ export default function HomeScreen() {
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.secondaryBtn}
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate('AddTransaction')}
+          style={styles.grayBtn}
+          activeOpacity={0.7}
+          onPress={() => {
+            Haptics.selectionAsync();
+            navigation.navigate('AddTransaction');
+          }}
         >
-          <Text style={styles.secondaryBtnText}>+ Add transaction</Text>
+          <Text style={styles.grayBtnText}>＋ Add Transaction</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.primaryBtn}
+          style={styles.blackBtn}
           activeOpacity={0.8}
-          onPress={() => navigation.navigate('Insights')}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            navigation.navigate('Insights');
+          }}
         >
-          <Text style={styles.primaryBtnText}>✦ Generate AI insights</Text>
+          <Text style={styles.blackBtnText}>✦ Generate Insights</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -87,88 +127,95 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
+  listContent: { paddingHorizontal: spacing.md + 4, paddingBottom: spacing.md },
+  header: { paddingTop: spacing.sm, paddingBottom: spacing.md },
+  date: { color: colors.faint, fontSize: 11, fontWeight: '600', letterSpacing: 1.4 },
+  titleBig: {
+    color: colors.text,
+    fontSize: 34,
+    fontWeight: '700',
+    fontFamily: fonts.display,
+    letterSpacing: 0.2,
+    marginTop: 4,
   },
-  brand: {
-    color: colors.accent,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+  balanceCard: {
+    borderRadius: radius.xl,
+    padding: spacing.lg,
     marginBottom: spacing.lg,
   },
-  balanceLabel: { color: colors.dim, fontSize: 13, marginBottom: 4 },
-  balance: {
-    color: colors.text,
-    fontSize: 44,
-    fontWeight: '800',
-    letterSpacing: -1,
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  cardBrand: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  cardTag: { color: '#DCC9A6', fontSize: 11, fontWeight: '700', letterSpacing: 1.5 },
+  cardLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '500' },
+  cardBalance: {
+    color: '#FFFFFF',
+    fontSize: 40,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+    marginTop: 2,
     fontVariant: ['tabular-nums'],
   },
-  pillRow: { flexDirection: 'row', marginTop: spacing.md, gap: spacing.sm },
-  pill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-  },
-  pillText: { fontSize: 12, fontWeight: '700' },
-  listHeader: {
+  cardBottomRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
+  cardIn: { color: '#A9C9AA', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  cardOut: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.sm + 2,
   },
-  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '700', fontFamily: fonts.display },
   count: {
     color: colors.dim,
-    fontSize: 12,
-    fontWeight: '700',
-    backgroundColor: colors.surface,
+    fontSize: 13,
+    fontWeight: '600',
+    backgroundColor: colors.grayFill,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
-  listContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  empty: { alignItems: 'center', paddingTop: spacing.xl * 2 },
-  emptyEmoji: { fontSize: 44, marginBottom: spacing.md },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  empty: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    paddingVertical: spacing.xl + 8,
+    paddingHorizontal: spacing.lg,
+  },
+  emptyEmoji: { fontSize: 40, marginBottom: spacing.md },
+  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
   emptyBody: {
     color: colors.dim,
     fontSize: 13,
     textAlign: 'center',
     marginTop: 6,
-    paddingHorizontal: spacing.xl,
     lineHeight: 19,
   },
   footer: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md + 4,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    gap: spacing.sm + 2,
+    paddingBottom: spacing.lg,
+    gap: 10,
   },
-  secondaryBtn: {
-    borderWidth: 1.5,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.surface,
+  grayBtn: {
+    backgroundColor: colors.grayFill,
     borderRadius: radius.md,
-    paddingVertical: 15,
+    height: 52,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  secondaryBtnText: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  primaryBtn: {
-    backgroundColor: colors.accent,
+  grayBtnText: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  blackBtn: {
+    backgroundColor: colors.black,
     borderRadius: radius.md,
-    paddingVertical: 16,
+    height: 52,
     alignItems: 'center',
-    shadowColor: colors.accent,
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    justifyContent: 'center',
   },
-  primaryBtnText: { color: '#1A1304', fontSize: 15, fontWeight: '800' },
+  blackBtnText: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
 });

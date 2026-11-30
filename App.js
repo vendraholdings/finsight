@@ -1,4 +1,4 @@
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,13 +11,13 @@ import { colors } from './src/theme';
 const Stack = createNativeStackNavigator();
 
 const navTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     background: colors.bg,
     card: colors.bg,
     text: colors.text,
-    primary: colors.accent,
+    primary: colors.blue,
   },
 };
 
@@ -26,7 +26,7 @@ export default function App() {
     <SafeAreaProvider>
       <LedgerProvider>
         <NavigationContainer theme={navTheme}>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <Stack.Navigator
             screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
           >

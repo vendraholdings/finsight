@@ -1,4 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
+import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,16 +13,31 @@ import {
   spendForecast,
   totals,
 } from '../logic/insights';
-import { colors, radius, spacing } from '../theme';
+import { cardShadow, colors, fonts, radius, spacing } from '../theme';
 
 const TONE_COLORS = {
-  good: colors.teal,
-  warn: colors.accent,
+  good: colors.green,
+  warn: colors.orange,
   bad: colors.red,
   info: colors.dim,
 };
 
-const BAR_PALETTE = [colors.accent, colors.teal, '#7C8CF8', '#F58BD8', colors.red, '#5AC8FA', '#A9B4CC'];
+const TONE_SOFT = {
+  good: 'rgba(91,127,92,0.14)',
+  warn: 'rgba(176,122,42,0.14)',
+  bad: 'rgba(139,44,58,0.12)',
+  info: 'rgba(26,22,14,0.08)',
+};
+
+const BAR_PALETTE = [
+  colors.black,
+  colors.purple, // bronze
+  colors.green,
+  colors.orange,
+  colors.red,
+  colors.blue,
+  colors.faint,
+];
 
 /** Fade+slide a card in after `delay` ms — gives the staggered "AI generating" feel. */
 function Reveal({ delay = 0, children }) {
@@ -82,7 +98,10 @@ export default function InsightsScreen() {
   }, [transactions]);
 
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 1400);
+    const t = setTimeout(() => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setReady(true);
+    }, 1400);
     return () => clearTimeout(t);
   }, []);
 
@@ -90,14 +109,14 @@ export default function InsightsScreen() {
   const scoreColor = TONE_COLORS[data.score.tone];
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>←</Text>
+          <Text style={styles.backText}>✕</Text>
         </TouchableOpacity>
         <View style={{ alignItems: 'center' }}>
           <Text style={styles.title}>AI Insights</Text>
-          <Text style={styles.subtitle}>generated on-device · no cloud</Text>
+          <Text style={styles.subtitle}>generated on-device · private</Text>
         </View>
         <View style={styles.backBtn} />
       </View>
@@ -107,7 +126,7 @@ export default function InsightsScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Reveal delay={0}>
-            <View style={[styles.scoreCard, { borderColor: scoreColor }]}>
+            <View style={[styles.scoreCard, cardShadow]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.scoreLabel}>FINANCIAL HEALTH</Text>
                 <View style={styles.scoreRow}>
@@ -117,16 +136,18 @@ export default function InsightsScreen() {
                   <Text style={styles.scoreOutOf}>/100</Text>
                 </View>
               </View>
-              <View style={[styles.gradeChip, { backgroundColor: scoreColor }]}>
-                <Text style={styles.gradeText}>{data.score.label}</Text>
+              <View style={[styles.gradeChip, { backgroundColor: TONE_SOFT[data.score.tone] }]}>
+                <Text style={[styles.gradeText, { color: scoreColor }]}>{data.score.label}</Text>
               </View>
             </View>
           </Reveal>
 
           {data.insights.map((ins, i) => (
             <Reveal key={ins.title} delay={150 + i * 140}>
-              <View style={[styles.insightCard, { borderLeftColor: TONE_COLORS[ins.tone] }]}>
-                <Text style={styles.insightEmoji}>{ins.emoji}</Text>
+              <View style={styles.insightCard}>
+                <View style={[styles.insightIcon, { backgroundColor: TONE_SOFT[ins.tone] }]}>
+                  <Text style={styles.insightEmoji}>{ins.emoji}</Text>
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.insightTitle}>{ins.title}</Text>
                   <Text style={styles.insightBody}>{ins.body}</Text>
@@ -137,7 +158,7 @@ export default function InsightsScreen() {
 
           {data.cats.length > 0 && (
             <Reveal delay={150 + data.insights.length * 140}>
-              <Text style={styles.sectionTitle}>Where it goes</Text>
+              <Text style={styles.sectionTitle}>Where It Goes</Text>
               <View style={styles.panel}>
                 {data.cats.map((c, i) => (
                   <View key={c.category} style={styles.catRow}>
@@ -165,7 +186,7 @@ export default function InsightsScreen() {
           )}
 
           <Reveal delay={300 + data.insights.length * 140}>
-            <Text style={styles.sectionTitle}>Last 7 days</Text>
+            <Text style={styles.sectionTitle}>Last 7 Days</Text>
             <View style={styles.panel}>
               <View style={styles.chartRow}>
                 {data.week.map((d, i) => (
@@ -176,13 +197,13 @@ export default function InsightsScreen() {
                           styles.chartBar,
                           {
                             height: d.amount > 0 ? Math.max(6, (d.amount / maxWeek) * 80) : 3,
-                            backgroundColor: i === 6 ? colors.teal : colors.accent,
-                            opacity: d.amount > 0 ? 1 : 0.25,
+                            backgroundColor: i === 6 ? colors.purple : colors.black,
+                            opacity: d.amount > 0 ? 1 : 0.15,
                           },
                         ]}
                       />
                     </View>
-                    <Text style={[styles.chartLabel, i === 6 && { color: colors.teal }]}>
+                    <Text style={[styles.chartLabel, i === 6 && { color: colors.purple }]}>
                       {d.label}
                     </Text>
                   </View>
@@ -216,71 +237,76 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.grayFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { color: colors.text, fontSize: 22 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800' },
-  subtitle: { color: colors.faint, fontSize: 11, marginTop: 2 },
+  backText: { color: colors.dim, fontSize: 15, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  subtitle: { color: colors.faint, fontSize: 11, marginTop: 1 },
   analyzing: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 },
-  analyzingEmoji: { color: colors.accent, fontSize: 40, marginBottom: spacing.md },
-  analyzingText: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  analyzingEmoji: { color: colors.purple, fontSize: 40, marginBottom: spacing.md },
+  analyzingText: { color: colors.text, fontSize: 17, fontWeight: '600' },
   analyzingSub: { color: colors.faint, fontSize: 12, marginTop: spacing.sm },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  content: { paddingHorizontal: spacing.md + 4, paddingBottom: spacing.xl },
   scoreCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.lg,
     marginTop: spacing.sm,
     marginBottom: spacing.md,
   },
-  scoreLabel: { color: colors.dim, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
+  scoreLabel: { color: colors.dim, fontSize: 11, fontWeight: '600', letterSpacing: 1.5 },
   scoreRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 4 },
-  scoreValue: { fontSize: 48, fontWeight: '800', letterSpacing: -1, lineHeight: 52 },
-  scoreOutOf: { color: colors.faint, fontSize: 16, fontWeight: '700', marginBottom: 8, marginLeft: 4 },
+  scoreValue: { fontSize: 48, fontWeight: '700', letterSpacing: -1, lineHeight: 52 },
+  scoreOutOf: { color: colors.faint, fontSize: 16, fontWeight: '600', marginBottom: 8, marginLeft: 4 },
   gradeChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill },
-  gradeText: { color: '#0B0E14', fontSize: 13, fontWeight: '800' },
+  gradeText: { fontSize: 14, fontWeight: '700' },
   insightCard: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    borderLeftWidth: 4,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.md,
-    marginBottom: spacing.sm + 2,
+    marginBottom: 10,
   },
-  insightEmoji: { fontSize: 22, marginRight: spacing.md - 4, marginTop: 1 },
-  insightTitle: { color: colors.text, fontSize: 14.5, fontWeight: '800' },
-  insightBody: { color: colors.dim, fontSize: 13, lineHeight: 19, marginTop: 3 },
+  insightIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  insightEmoji: { fontSize: 18 },
+  insightTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  insightBody: { color: colors.dim, fontSize: 13, lineHeight: 19, marginTop: 2 },
   sectionTitle: {
     color: colors.text,
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '700',
+    fontFamily: fonts.display,
     marginTop: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.sm + 2,
   },
   panel: {
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.md,
   },
   catRow: { marginBottom: spacing.md - 2 },
   catTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  catName: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  catAmount: { color: colors.dim, fontSize: 12, fontVariant: ['tabular-nums'] },
+  catName: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  catAmount: { color: colors.dim, fontSize: 13, fontVariant: ['tabular-nums'] },
   track: {
     height: 8,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg,
     overflow: 'hidden',
   },
   fill: { height: '100%', borderRadius: radius.pill },
@@ -293,7 +319,7 @@ const styles = StyleSheet.create({
   chartCol: { flex: 1, alignItems: 'center' },
   chartBarArea: { height: 84, justifyContent: 'flex-end' },
   chartBar: { width: 16, borderRadius: 6 },
-  chartLabel: { color: colors.faint, fontSize: 10, marginTop: 6, fontWeight: '700' },
+  chartLabel: { color: colors.faint, fontSize: 10, marginTop: 6, fontWeight: '600' },
   chartCaption: {
     color: colors.faint,
     fontSize: 11,

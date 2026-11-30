@@ -12,7 +12,7 @@ An expense & income manager with an on-device AI insights engine. Built with Rea
   - Natural-language insight cards (savings rate, top spending category, biggest purchase)
   - 30-day spend forecast using least-squares linear regression
   - Category breakdown bars and a last-7-days spending chart
-- Dark theme, no accounts, no cloud, no API keys — everything runs on your phone
+- Institutional design language (warm ivory, charcoal ink, bronze accents, serif display headings), haptic feedback, no accounts, no cloud, no API keys — everything runs on your phone
 
 ## Screens
 

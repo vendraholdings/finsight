@@ -1,4 +1,5 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
+import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import {
   Alert,
@@ -36,6 +37,7 @@ export default function AddTransactionScreen() {
 
   const switchType = (next) => {
     if (next === type) return;
+    Haptics.selectionAsync();
     setType(next);
     const list = next === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
     if (!list.some((c) => c.name === category)) setCategory(list[0].name);
@@ -44,11 +46,13 @@ export default function AddTransactionScreen() {
   const save = () => {
     const value = parseFloat(amount.replace(',', '.'));
     if (!name.trim()) {
-      Alert.alert('Missing name', 'Give this transaction a name.');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert('Missing Name', 'Give this transaction a name.');
       return;
     }
     if (!Number.isFinite(value) || value <= 0) {
-      Alert.alert('Invalid amount', 'Enter an amount greater than 0.');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert('Invalid Amount', 'Enter an amount greater than 0.');
       return;
     }
     const payload = {
@@ -65,11 +69,13 @@ export default function AddTransactionScreen() {
     } else {
       addTransaction({ ...payload, timestamp: Date.now() - daysAgo * DAY });
     }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     navigation.goBack();
   };
 
   const confirmDelete = () => {
-    Alert.alert('Delete transaction?', `"${editing.name}" will be removed from your ledger.`, [
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Alert.alert('Delete Transaction?', `"${editing.name}" will be removed from your ledger.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -82,17 +88,22 @@ export default function AddTransactionScreen() {
     ]);
   };
 
+  const selectChip = (setter, value) => {
+    Haptics.selectionAsync();
+    setter(value);
+  };
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Text style={styles.backText}>←</Text>
+            <Text style={styles.backText}>✕</Text>
           </TouchableOpacity>
-          <Text style={styles.title}>{editing ? 'Edit transaction' : 'Add transaction'}</Text>
+          <Text style={styles.title}>{editing ? 'Edit Transaction' : 'Add Transaction'}</Text>
           <View style={styles.backBtn} />
         </View>
 
@@ -107,9 +118,10 @@ export default function AddTransactionScreen() {
                 key={t}
                 style={[styles.segmentBtn, type === t && styles.segmentBtnActive]}
                 onPress={() => switchType(t)}
+                activeOpacity={0.8}
               >
                 <Text style={[styles.segmentText, type === t && styles.segmentTextActive]}>
-                  {t === 'expense' ? '− Expense' : '+ Income'}
+                  {t === 'expense' ? 'Expense' : 'Income'}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -122,23 +134,23 @@ export default function AddTransactionScreen() {
               value={amount}
               onChangeText={setAmount}
               placeholder="0.00"
-              placeholderTextColor={colors.faint}
+              placeholderTextColor={colors.chevron}
               keyboardType="decimal-pad"
               maxLength={9}
             />
           </View>
 
-          <Text style={styles.label}>Name</Text>
+          <Text style={styles.label}>NAME</Text>
           <TextInput
             style={styles.input}
             value={name}
             onChangeText={setName}
             placeholder={type === 'expense' ? 'e.g. Chicken rice' : 'e.g. Part-time pay'}
-            placeholderTextColor={colors.faint}
+            placeholderTextColor={colors.chevron}
             maxLength={40}
           />
 
-          <Text style={styles.label}>Category</Text>
+          <Text style={styles.label}>CATEGORY</Text>
           <View style={styles.chipWrap}>
             {cats.map((c) => {
               const active = category === c.name;
@@ -146,7 +158,8 @@ export default function AddTransactionScreen() {
                 <TouchableOpacity
                   key={c.name}
                   style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setCategory(c.name)}
+                  onPress={() => selectChip(setCategory, c.name)}
+                  activeOpacity={0.7}
                 >
                   <Text style={[styles.chipText, active && styles.chipTextActive]}>
                     {c.emoji} {c.name}
@@ -156,15 +169,16 @@ export default function AddTransactionScreen() {
             })}
           </View>
 
-          <Text style={styles.label}>When</Text>
+          <Text style={styles.label}>WHEN</Text>
           <View style={styles.chipWrap}>
             {editing && (
               <TouchableOpacity
                 style={[styles.chip, daysAgo === null && styles.chipActive]}
-                onPress={() => setDaysAgo(null)}
+                onPress={() => selectChip(setDaysAgo, null)}
+                activeOpacity={0.7}
               >
                 <Text style={[styles.chipText, daysAgo === null && styles.chipTextActive]}>
-                  🕰️ Keep time
+                  Keep time
                 </Text>
               </TouchableOpacity>
             )}
@@ -174,7 +188,8 @@ export default function AddTransactionScreen() {
                 <TouchableOpacity
                   key={d.label}
                   style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => setDaysAgo(d.daysAgo)}
+                  onPress={() => selectChip(setDaysAgo, d.daysAgo)}
+                  activeOpacity={0.7}
                 >
                   <Text style={[styles.chipText, active && styles.chipTextActive]}>{d.label}</Text>
                 </TouchableOpacity>
@@ -183,12 +198,12 @@ export default function AddTransactionScreen() {
           </View>
 
           <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8} onPress={save}>
-            <Text style={styles.saveText}>{editing ? 'Save changes' : 'Add to ledger'}</Text>
+            <Text style={styles.saveText}>{editing ? 'Save Changes' : 'Add to Ledger'}</Text>
           </TouchableOpacity>
 
           {editing && (
-            <TouchableOpacity style={styles.deleteBtn} activeOpacity={0.8} onPress={confirmDelete}>
-              <Text style={styles.deleteText}>Delete transaction</Text>
+            <TouchableOpacity style={styles.deleteBtn} activeOpacity={0.7} onPress={confirmDelete}>
+              <Text style={styles.deleteText}>Delete Transaction</Text>
             </TouchableOpacity>
           )}
         </ScrollView>
@@ -207,31 +222,39 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.grayFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { color: colors.text, fontSize: 22 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800' },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  backText: { color: colors.dim, fontSize: 15, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  content: { paddingHorizontal: spacing.md + 4, paddingBottom: spacing.xl },
   segment: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: 4,
+    backgroundColor: colors.grayFill,
+    borderRadius: radius.sm,
+    padding: 2,
     marginTop: spacing.sm,
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: radius.md - 4,
+    paddingVertical: 8,
+    borderRadius: radius.sm - 2,
     alignItems: 'center',
   },
-  segmentBtnActive: { backgroundColor: colors.accent },
-  segmentText: { color: colors.dim, fontSize: 14, fontWeight: '700' },
-  segmentTextActive: { color: '#1A1304' },
+  segmentBtnActive: {
+    backgroundColor: colors.card,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  segmentText: { color: colors.dim, fontSize: 14, fontWeight: '600' },
+  segmentTextActive: { color: colors.text },
   amountRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -239,61 +262,61 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
-  currency: { color: colors.dim, fontSize: 30, fontWeight: '700', marginRight: 6 },
+  currency: { color: colors.dim, fontSize: 30, fontWeight: '600', marginRight: 6 },
   amountInput: {
     color: colors.text,
     fontSize: 44,
-    fontWeight: '800',
+    fontWeight: '700',
     minWidth: 120,
     textAlign: 'center',
     paddingVertical: 4,
+    fontVariant: ['tabular-nums'],
   },
   label: {
     color: colors.dim,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontSize: 13,
+    fontWeight: '500',
+    letterSpacing: 0.4,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
+    marginLeft: 2,
   },
   input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.md - 2,
     color: colors.text,
-    fontSize: 15,
+    fontSize: 16,
     paddingHorizontal: spacing.md,
     paddingVertical: 13,
   },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.separator,
     borderRadius: radius.pill,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  chipActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
-  chipText: { color: colors.dim, fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: colors.accent },
+  chipActive: { backgroundColor: colors.black, borderColor: colors.black },
+  chipText: { color: colors.text, fontSize: 14, fontWeight: '500' },
+  chipTextActive: { color: '#FFFFFF', fontWeight: '600' },
   saveBtn: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.black,
     borderRadius: radius.md,
-    paddingVertical: 16,
+    height: 52,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: spacing.xl,
   },
-  saveText: { color: '#1A1304', fontSize: 15, fontWeight: '800' },
+  saveText: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
   deleteBtn: {
-    borderWidth: 1.5,
-    borderColor: colors.red,
+    backgroundColor: colors.card,
     borderRadius: radius.md,
-    paddingVertical: 14,
+    height: 50,
     alignItems: 'center',
-    marginTop: spacing.sm + 2,
+    justifyContent: 'center',
+    marginTop: 10,
   },
-  deleteText: { color: colors.red, fontSize: 15, fontWeight: '700' },
+  deleteText: { color: colors.red, fontSize: 17, fontWeight: '600' },
 });

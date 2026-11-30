@@ -1,18 +1,23 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { categoryEmoji } from '../data/categories';
 import { dateLabel, formatMoney } from '../logic/insights';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius } from '../theme';
 
-export default function TransactionCard({ txn, onPress, onLongPress }) {
+export default function TransactionCard({ txn, onPress, onLongPress, isFirst, isLast }) {
   const isIncome = txn.type === 'income';
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[
+        styles.row,
+        isFirst && styles.first,
+        isLast && styles.last,
+        !isLast && styles.separated,
+      ]}
       onPress={onPress}
       onLongPress={onLongPress}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
     >
-      <View style={styles.emojiBox}>
+      <View style={styles.emojiCircle}>
         <Text style={styles.emoji}>{categoryEmoji(txn.category)}</Text>
       </View>
       <View style={styles.middle}>
@@ -23,7 +28,7 @@ export default function TransactionCard({ txn, onPress, onLongPress }) {
           {txn.category} · {dateLabel(txn.timestamp)}
         </Text>
       </View>
-      <Text style={[styles.amount, { color: isIncome ? colors.teal : colors.red }]}>
+      <Text style={[styles.amount, { color: isIncome ? colors.green : colors.text }]}>
         {isIncome ? '+' : '−'}
         {formatMoney(txn.amount)}
       </Text>
@@ -33,30 +38,38 @@ export default function TransactionCard({ txn, onPress, onLongPress }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    borderRadius: radius.md,
     paddingVertical: 12,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.sm + 2,
+    paddingHorizontal: 16,
   },
-  emojiBox: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
+  first: {
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
+  last: {
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+  },
+  separated: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator,
+  },
+  emojiCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md - 4,
+    marginRight: 12,
   },
-  emoji: { fontSize: 20 },
-  middle: { flex: 1, marginRight: spacing.sm },
-  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  meta: { color: colors.dim, fontSize: 12, marginTop: 2 },
-  amount: { fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  chevron: { color: colors.faint, fontSize: 22, marginLeft: spacing.sm, marginTop: -2 },
+  emoji: { fontSize: 18 },
+  middle: { flex: 1, marginRight: 8 },
+  name: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  meta: { color: colors.dim, fontSize: 13, marginTop: 1 },
+  amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  chevron: { color: colors.chevron, fontSize: 20, marginLeft: 8, marginTop: -2 },
 });
