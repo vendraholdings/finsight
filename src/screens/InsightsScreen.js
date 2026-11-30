@@ -1,7 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLedger } from '../context/LedgerContext';
 import {
@@ -58,24 +67,11 @@ function Reveal({ delay = 0, children }) {
 }
 
 function AnalyzingState() {
-  const pulse = useRef(new Animated.Value(0.3)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.3, duration: 650, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
   return (
     <View style={styles.analyzing}>
-      <Animated.Text style={[styles.analyzingEmoji, { opacity: pulse }]}>✦</Animated.Text>
-      <Animated.Text style={[styles.analyzingText, { opacity: pulse }]}>
-        Analyzing your ledger…
-      </Animated.Text>
-      <Text style={styles.analyzingSub}>insight engine · regression forecaster · health scoring</Text>
+      <ActivityIndicator size="small" color={colors.text} />
+      <Text style={styles.analyzingText}>Running analysis</Text>
+      <Text style={styles.analyzingSub}>Computed locally on this device</Text>
     </View>
   );
 }
@@ -112,11 +108,11 @@ export default function InsightsScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>✕</Text>
+          <Ionicons name="close" size={18} color={colors.dim} />
         </TouchableOpacity>
         <View style={{ alignItems: 'center' }}>
-          <Text style={styles.title}>AI Insights</Text>
-          <Text style={styles.subtitle}>generated on-device · private</Text>
+          <Text style={styles.title}>Analysis</Text>
+          <Text style={styles.subtitle}>Computed on-device</Text>
         </View>
         <View style={styles.backBtn} />
       </View>
@@ -146,7 +142,7 @@ export default function InsightsScreen() {
             <Reveal key={ins.title} delay={150 + i * 140}>
               <View style={styles.insightCard}>
                 <View style={[styles.insightIcon, { backgroundColor: TONE_SOFT[ins.tone] }]}>
-                  <Text style={styles.insightEmoji}>{ins.emoji}</Text>
+                  <Ionicons name={ins.icon} size={17} color={TONE_COLORS[ins.tone]} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.insightTitle}>{ins.title}</Text>
@@ -158,7 +154,7 @@ export default function InsightsScreen() {
 
           {data.cats.length > 0 && (
             <Reveal delay={150 + data.insights.length * 140}>
-              <Text style={styles.sectionTitle}>Where It Goes</Text>
+              <Text style={styles.sectionTitle}>Allocation</Text>
               <View style={styles.panel}>
                 {data.cats.map((c, i) => (
                   <View key={c.category} style={styles.catRow}>
@@ -210,15 +206,15 @@ export default function InsightsScreen() {
                 ))}
               </View>
               <Text style={styles.chartCaption}>
-                Daily spend · trend feeds the {formatMoney(data.forecast.next30)} 30-day forecast
+                Daily spending. The trend drives the 30-day projection.
               </Text>
             </View>
           </Reveal>
 
           <Reveal delay={450 + data.insights.length * 140}>
             <Text style={styles.footnote}>
-              Insight engine: rule-based templates + least-squares regression, computed fully
-              on-device. Educational prototype, not financial advice.
+              Rule-based analysis with least-squares regression, computed on-device. Not financial
+              advice.
             </Text>
           </Reveal>
         </ScrollView>
@@ -248,8 +244,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   subtitle: { color: colors.faint, fontSize: 11, marginTop: 1 },
   analyzing: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 },
-  analyzingEmoji: { color: colors.purple, fontSize: 40, marginBottom: spacing.md },
-  analyzingText: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  analyzingText: { color: colors.text, fontSize: 17, fontWeight: '600', marginTop: spacing.md },
   analyzingSub: { color: colors.faint, fontSize: 12, marginTop: spacing.sm },
   content: { paddingHorizontal: spacing.md + 4, paddingBottom: spacing.xl },
   scoreCard: {
@@ -283,7 +278,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
-  insightEmoji: { fontSize: 18 },
   insightTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
   insightBody: { color: colors.dim, fontSize: 13, lineHeight: 19, marginTop: 2 },
   sectionTitle: {

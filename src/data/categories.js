@@ -1,24 +1,25 @@
+// Categories use Ionicons names (monochrome, institutional) — no emojis.
 export const EXPENSE_CATEGORIES = [
-  { name: 'Food', emoji: '🍜' },
-  { name: 'Transport', emoji: '🚇' },
-  { name: 'Shopping', emoji: '🛍️' },
-  { name: 'Bills', emoji: '📄' },
-  { name: 'Fun', emoji: '🎮' },
-  { name: 'Health', emoji: '💊' },
-  { name: 'Other', emoji: '📦' },
+  { name: 'Food', icon: 'restaurant-outline' },
+  { name: 'Transport', icon: 'train-outline' },
+  { name: 'Shopping', icon: 'bag-handle-outline' },
+  { name: 'Bills', icon: 'document-text-outline' },
+  { name: 'Fun', icon: 'game-controller-outline' },
+  { name: 'Health', icon: 'medkit-outline' },
+  { name: 'Other', icon: 'cube-outline' },
 ];
 
 export const INCOME_CATEGORIES = [
-  { name: 'Salary', emoji: '💼' },
-  { name: 'Allowance', emoji: '🧧' },
-  { name: 'Side Hustle', emoji: '🚀' },
-  { name: 'Other income', emoji: '💵' },
+  { name: 'Salary', icon: 'briefcase-outline' },
+  { name: 'Allowance', icon: 'gift-outline' },
+  { name: 'Side Hustle', icon: 'rocket-outline' },
+  { name: 'Other income', icon: 'cash-outline' },
 ];
 
-export function categoryEmoji(name) {
+export function categoryIcon(name) {
   const all = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
   const match = all.find((c) => c.name === name);
-  return match ? match.emoji : '📦';
+  return match ? match.icon : 'cube-outline';
 }
 
 // "When did this happen?" quick choices.

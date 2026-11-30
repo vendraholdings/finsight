@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { categoryEmoji } from '../data/categories';
+import { categoryIcon } from '../data/categories';
 import { dateLabel, formatMoney } from '../logic/insights';
 import { colors, radius } from '../theme';
 
@@ -17,8 +18,12 @@ export default function TransactionCard({ txn, onPress, onLongPress, isFirst, is
       onLongPress={onLongPress}
       activeOpacity={0.6}
     >
-      <View style={styles.emojiCircle}>
-        <Text style={styles.emoji}>{categoryEmoji(txn.category)}</Text>
+      <View style={styles.iconCircle}>
+        <Ionicons
+          name={categoryIcon(txn.category)}
+          size={17}
+          color={isIncome ? colors.green : colors.dim}
+        />
       </View>
       <View style={styles.middle}>
         <Text style={styles.name} numberOfLines={1}>
@@ -32,7 +37,7 @@ export default function TransactionCard({ txn, onPress, onLongPress, isFirst, is
         {isIncome ? '+' : '−'}
         {formatMoney(txn.amount)}
       </Text>
-      <Text style={styles.chevron}>›</Text>
+      <Ionicons name="chevron-forward" size={16} color={colors.chevron} style={styles.chevron} />
     </TouchableOpacity>
   );
 }
@@ -57,7 +62,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.separator,
   },
-  emojiCircle: {
+  iconCircle: {
     width: 38,
     height: 38,
     borderRadius: 19,
@@ -66,10 +71,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
-  emoji: { fontSize: 18 },
   middle: { flex: 1, marginRight: 8 },
   name: { color: colors.text, fontSize: 16, fontWeight: '600' },
   meta: { color: colors.dim, fontSize: 13, marginTop: 1 },
   amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  chevron: { color: colors.chevron, fontSize: 20, marginLeft: 8, marginTop: -2 },
+  chevron: { marginLeft: 8 },
 });

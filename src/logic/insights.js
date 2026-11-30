@@ -1,7 +1,7 @@
-// FinSight's on-device "AI": pure functions, no React imports.
-// Rule-based natural-language insight generation + least-squares spend forecasting.
+// FinSight's on-device analysis: pure functions, no React imports.
+// Rule-based insight generation + least-squares spend forecasting.
 
-import { categoryEmoji } from '../data/categories';
+import { categoryIcon } from '../data/categories';
 
 const DAY = 864e5;
 
@@ -90,10 +90,10 @@ export function monthlyIncome(txns, now = Date.now()) {
  * Financial health score, 0–100.
  *  - 60 pts: savings rate (40%+ of income kept = full marks)
  *  - 20 pts: spending diversification (penalises one category dominating)
- *  - 20 pts: forecast pace vs income
+ *  - 20 pts: forecast pace vs 30-day income rate
  */
 export function healthScore(txns, now = Date.now()) {
-  if (txns.length === 0) return { score: null, label: 'No data', tone: 'info' };
+  if (txns.length === 0) return { score: null, label: 'No Data', tone: 'info' };
   const { income, expense } = totals(txns);
   const cats = categoryBreakdown(txns);
   const { next30 } = spendForecast(txns, now);
@@ -111,11 +111,11 @@ export function healthScore(txns, now = Date.now()) {
   else score += clamp01(income30 / next30) * 20;
 
   score = Math.round(Math.min(100, Math.max(0, score)));
-  let label = 'At risk';
+  let label = 'At Risk';
   let tone = 'bad';
-  if (score >= 80) { label = 'Excellent'; tone = 'good'; }
-  else if (score >= 60) { label = 'Healthy'; tone = 'good'; }
-  else if (score >= 40) { label = 'Watch it'; tone = 'warn'; }
+  if (score >= 80) { label = 'Strong'; tone = 'good'; }
+  else if (score >= 60) { label = 'Stable'; tone = 'good'; }
+  else if (score >= 40) { label = 'Caution'; tone = 'warn'; }
   return { score, label, tone };
 }
 
@@ -139,7 +139,7 @@ export function last7Days(txns, now = Date.now()) {
   return out;
 }
 
-/** Natural-language insight cards: { emoji, tone: good|warn|bad|info, title, body }. */
+/** Insight cards: { icon, tone: good|warn|bad|info, title, body }. Sober, factual copy. */
 export function generateInsights(txns, now = Date.now()) {
   const { income, expense, balance } = totals(txns);
   const cats = categoryBreakdown(txns);
@@ -149,10 +149,10 @@ export function generateInsights(txns, now = Date.now()) {
 
   if (expenses.length === 0) {
     out.push({
-      emoji: '🪄',
+      icon: 'file-tray-outline',
       tone: 'info',
-      title: 'Clean slate',
-      body: 'No expenses logged yet. Add a few and the insight engine will start finding patterns.',
+      title: 'No expense data',
+      body: 'Analysis begins once expenses are recorded.',
     });
     return out;
   }
@@ -161,24 +161,24 @@ export function generateInsights(txns, now = Date.now()) {
     const rate = balance / income;
     if (rate >= 0.2) {
       out.push({
-        emoji: '🛡️',
+        icon: 'shield-checkmark-outline',
         tone: 'good',
-        title: `Saving ${Math.round(rate * 100)}% of income`,
-        body: `You keep ${formatMoney(balance)} of the ${formatMoney(income)} you earned — above the 20% rule of thumb.`,
+        title: `Savings rate: ${Math.round(rate * 100)}%`,
+        body: `${formatMoney(balance)} retained of ${formatMoney(income)} earned. Above the 20% guideline.`,
       });
     } else if (rate >= 0) {
       out.push({
-        emoji: '⚠️',
+        icon: 'alert-circle-outline',
         tone: 'warn',
-        title: 'Thin savings margin',
-        body: `Only ${Math.round(rate * 100)}% of income survives your spending. The 20% rule of thumb says aim higher.`,
+        title: `Savings rate: ${Math.round(rate * 100)}%`,
+        body: `${formatMoney(balance)} retained of ${formatMoney(income)} earned. Below the 20% guideline.`,
       });
     } else {
       out.push({
-        emoji: '🚨',
+        icon: 'trending-down-outline',
         tone: 'bad',
-        title: 'Spending beats income',
-        body: `You spent ${formatMoney(expense)} but earned ${formatMoney(income)}. You are ${formatMoney(-balance)} in the red.`,
+        title: 'Net outflow',
+        body: `Spending exceeded income by ${formatMoney(-balance)} this period.`,
       });
     }
   }
@@ -186,39 +186,37 @@ export function generateInsights(txns, now = Date.now()) {
   const top = cats[0];
   if (top) {
     out.push({
-      emoji: categoryEmoji(top.category),
+      icon: categoryIcon(top.category),
       tone: top.share >= 0.4 ? 'warn' : 'info',
-      title: `${top.category} leads your spending`,
-      body: `${formatMoney(top.amount)} — ${Math.round(top.share * 100)}% of all expenses${
-        top.share >= 0.4 ? '. A lot of eggs in one basket.' : '.'
-      }`,
+      title: `${top.category}: ${Math.round(top.share * 100)}% of spending`,
+      body: `${formatMoney(top.amount)} of ${formatMoney(expense)} total.`,
     });
   }
 
   if (next30 > 0) {
     const income30 = monthlyIncome(txns, now);
-    const vsIncome =
-      income30 > 0
-        ? ` That's ${Math.round((next30 / income30) * 100)}% of your monthly income rate.`
-        : '';
     let tone = 'good';
     if (income30 > 0 && next30 > income30) tone = 'bad';
     else if (income30 > 0 && next30 > income30 * 0.8) tone = 'warn';
+    const vsIncome =
+      income30 > 0
+        ? ` ${Math.round((next30 / income30) * 100)}% of monthly income at the current pace.`
+        : '';
     out.push({
-      emoji: '🔮',
+      icon: 'analytics-outline',
       tone,
-      title: `~${formatMoney(next30)} projected over 30 days`,
-      body: `Least-squares regression on your daily spend trend.${vsIncome}`,
+      title: `30-day projection: ${formatMoney(next30)}`,
+      body: `Linear regression on daily spending.${vsIncome}`,
     });
   }
 
   const biggest = [...expenses].sort((a, b) => b.amount - a.amount)[0];
   if (biggest && expense > 0) {
     out.push({
-      emoji: '💥',
+      icon: 'receipt-outline',
       tone: 'info',
-      title: `Biggest single hit: ${biggest.name}`,
-      body: `${formatMoney(biggest.amount)} — ${Math.round((biggest.amount / expense) * 100)}% of everything you've spent.`,
+      title: `Largest outflow: ${biggest.name}`,
+      body: `${formatMoney(biggest.amount)}, ${Math.round((biggest.amount / expense) * 100)}% of total spending.`,
     });
   }
 

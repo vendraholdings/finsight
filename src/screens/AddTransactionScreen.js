@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
@@ -101,7 +102,7 @@ export default function AddTransactionScreen() {
       >
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Text style={styles.backText}>✕</Text>
+            <Ionicons name="close" size={18} color={colors.dim} />
           </TouchableOpacity>
           <Text style={styles.title}>{editing ? 'Edit Transaction' : 'Add Transaction'}</Text>
           <View style={styles.backBtn} />
@@ -161,9 +162,12 @@ export default function AddTransactionScreen() {
                   onPress={() => selectChip(setCategory, c.name)}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                    {c.emoji} {c.name}
-                  </Text>
+                  <Ionicons
+                    name={c.icon}
+                    size={14}
+                    color={active ? colors.card : colors.dim}
+                  />
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -178,7 +182,7 @@ export default function AddTransactionScreen() {
                 activeOpacity={0.7}
               >
                 <Text style={[styles.chipText, daysAgo === null && styles.chipTextActive]}>
-                  Keep time
+                  Original date
                 </Text>
               </TouchableOpacity>
             )}
@@ -198,7 +202,7 @@ export default function AddTransactionScreen() {
           </View>
 
           <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8} onPress={save}>
-            <Text style={styles.saveText}>{editing ? 'Save Changes' : 'Add to Ledger'}</Text>
+            <Text style={styles.saveText}>Save</Text>
           </TouchableOpacity>
 
           {editing && (
@@ -291,6 +295,9 @@ const styles = StyleSheet.create({
   },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.separator,

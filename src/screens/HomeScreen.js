@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -60,7 +61,7 @@ export default function HomeScreen() {
               />
               <View style={styles.cardTopRow}>
                 <Text style={styles.cardBrand}>VH · FinSight</Text>
-                <Text style={styles.cardTag}>AI LEDGER</Text>
+                <Text style={styles.cardTag}>PERSONAL LEDGER</Text>
               </View>
               <Text style={styles.cardLabel}>Balance</Text>
               <Text style={styles.cardBalance}>
@@ -74,7 +75,7 @@ export default function HomeScreen() {
             </LinearGradient>
 
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>Latest Transactions</Text>
+              <Text style={styles.sectionTitle}>Activity</Text>
               <Text style={styles.count}>{transactions.length}</Text>
             </View>
           </>
@@ -90,11 +91,9 @@ export default function HomeScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>🫙</Text>
-            <Text style={styles.emptyTitle}>Your ledger is empty</Text>
-            <Text style={styles.emptyBody}>
-              Add your first transaction and the AI will start finding patterns.
-            </Text>
+            <Ionicons name="file-tray-outline" size={36} color={colors.faint} />
+            <Text style={styles.emptyTitle}>No activity</Text>
+            <Text style={styles.emptyBody}>Transactions you add will appear here.</Text>
           </View>
         }
       />
@@ -108,7 +107,7 @@ export default function HomeScreen() {
             navigation.navigate('AddTransaction');
           }}
         >
-          <Text style={styles.grayBtnText}>＋ Add Transaction</Text>
+          <Text style={styles.grayBtnText}>New Transaction</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.blackBtn}
@@ -118,7 +117,7 @@ export default function HomeScreen() {
             navigation.navigate('Insights');
           }}
         >
-          <Text style={styles.blackBtnText}>✦ Generate Insights</Text>
+          <Text style={styles.blackBtnText}>Run Analysis</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -187,8 +186,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl + 8,
     paddingHorizontal: spacing.lg,
   },
-  emptyEmoji: { fontSize: 40, marginBottom: spacing.md },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '600', marginTop: spacing.md },
   emptyBody: {
     color: colors.dim,
     fontSize: 13,
