@@ -13,12 +13,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLedger } from '../context/LedgerContext';
+import { cpfBreakdown } from '../logic/cpf';
 import {
   categoryBreakdown,
   formatMoney,
   generateInsights,
   healthScore,
   last7Days,
+  monthlyIncome,
   spendForecast,
   totals,
 } from '../logic/insights';
@@ -66,6 +68,53 @@ function Reveal({ delay = 0, children }) {
   );
 }
 
+/** Animated 0→n score counter. */
+function CountUp({ value, style }) {
+  const anim = useRef(new Animated.Value(0)).current;
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    const id = anim.addListener(({ value: v }) => setDisplay(Math.round(v)));
+    Animated.timing(anim, { toValue: value, duration: 900, useNativeDriver: false }).start();
+    return () => anim.removeListener(id);
+  }, [anim, value]);
+  return <Text style={style}>{display}</Text>;
+}
+
+/** Horizontal bar that grows to its share on mount. */
+function GrowBar({ pct, color }) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: 1, duration: 700, useNativeDriver: false }).start();
+  }, [anim]);
+  return (
+    <Animated.View
+      style={[
+        styles.fill,
+        {
+          backgroundColor: color,
+          width: anim.interpolate({
+            inputRange: [0, 1],
+            outputRange: ['0%', `${Math.max(3, pct)}%`],
+          }),
+        },
+      ]}
+    />
+  );
+}
+
+/** Vertical chart bar that grows to its height on mount. */
+function GrowCol({ h, color, faded }) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: h, duration: 700, useNativeDriver: false }).start();
+  }, [anim, h]);
+  return (
+    <Animated.View
+      style={[styles.chartBar, { height: anim, backgroundColor: color, opacity: faded ? 0.15 : 1 }]}
+    />
+  );
+}
+
 function AnalyzingState() {
   return (
     <View style={styles.analyzing}>
@@ -83,6 +132,7 @@ export default function InsightsScreen() {
 
   const data = useMemo(() => {
     const now = Date.now();
+    const income30 = monthlyIncome(transactions, now);
     return {
       totals: totals(transactions),
       score: healthScore(transactions, now),
@@ -90,6 +140,8 @@ export default function InsightsScreen() {
       cats: categoryBreakdown(transactions),
       week: last7Days(transactions, now),
       forecast: spendForecast(transactions, now),
+      income30,
+      cpf: cpfBreakdown(income30),
     };
   }, [transactions]);
 
@@ -126,9 +178,11 @@ export default function InsightsScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.scoreLabel}>FINANCIAL HEALTH</Text>
                 <View style={styles.scoreRow}>
-                  <Text style={[styles.scoreValue, { color: scoreColor }]}>
-                    {data.score.score ?? '–'}
-                  </Text>
+                  {data.score.score === null ? (
+                    <Text style={[styles.scoreValue, { color: scoreColor }]}>–</Text>
+                  ) : (
+                    <CountUp value={data.score.score} style={[styles.scoreValue, { color: scoreColor }]} />
+                  )}
                   <Text style={styles.scoreOutOf}>/100</Text>
                 </View>
               </View>
@@ -152,8 +206,67 @@ export default function InsightsScreen() {
             </Reveal>
           ))}
 
-          {data.cats.length > 0 && (
+          {data.cpf.wage > 0 && (
             <Reveal delay={150 + data.insights.length * 140}>
+              <Text style={styles.sectionTitle}>CPF Projection</Text>
+              <View style={styles.panel}>
+                <View style={styles.cpfRow}>
+                  <Text style={styles.cpfLabel}>Monthly income rate</Text>
+                  <Text style={styles.cpfValue}>{formatMoney(data.income30)}</Text>
+                </View>
+                {data.income30 > data.cpf.wage && (
+                  <View style={styles.cpfRow}>
+                    <Text style={styles.cpfLabel}>CPF wage (capped at $8,000)</Text>
+                    <Text style={styles.cpfValue}>{formatMoney(data.cpf.wage)}</Text>
+                  </View>
+                )}
+                <View style={styles.cpfRow}>
+                  <Text style={styles.cpfLabel}>Employee contribution (20%)</Text>
+                  <Text style={[styles.cpfValue, { color: colors.red }]}>
+                    −{formatMoney(data.cpf.employee)}
+                  </Text>
+                </View>
+                <View style={styles.cpfRow}>
+                  <Text style={styles.cpfLabel}>Employer contribution (17%)</Text>
+                  <Text style={[styles.cpfValue, { color: colors.green }]}>
+                    +{formatMoney(data.cpf.employer)}
+                  </Text>
+                </View>
+                <View style={styles.cpfRow}>
+                  <Text style={styles.cpfLabel}>Take-home</Text>
+                  <Text style={styles.cpfValue}>{formatMoney(data.cpf.takeHome)}</Text>
+                </View>
+                <View style={styles.cpfDivider} />
+                <View style={styles.cpfBar}>
+                  <View style={{ flex: 0.6217, backgroundColor: colors.purple }} />
+                  <View style={{ flex: 0.1621, backgroundColor: colors.blue }} />
+                  <View style={{ flex: 0.2162, backgroundColor: colors.green }} />
+                </View>
+                <View style={styles.cpfRow}>
+                  <View style={[styles.dot, { backgroundColor: colors.purple }]} />
+                  <Text style={styles.cpfLabel}>Ordinary Account</Text>
+                  <Text style={styles.cpfValue}>{formatMoney(data.cpf.oa)}</Text>
+                </View>
+                <View style={styles.cpfRow}>
+                  <View style={[styles.dot, { backgroundColor: colors.blue }]} />
+                  <Text style={styles.cpfLabel}>Special Account</Text>
+                  <Text style={styles.cpfValue}>{formatMoney(data.cpf.sa)}</Text>
+                </View>
+                <View style={styles.cpfRow}>
+                  <View style={[styles.dot, { backgroundColor: colors.green }]} />
+                  <Text style={styles.cpfLabel}>MediSave Account</Text>
+                  <Text style={styles.cpfValue}>{formatMoney(data.cpf.ma)}</Text>
+                </View>
+                <Text style={styles.chartCaption}>
+                  Assumes age 35 or below, Ordinary Wages, 2026 rates ($8,000 monthly ceiling).
+                  Logged income treated as gross.
+                </Text>
+              </View>
+            </Reveal>
+          )}
+
+          {data.cats.length > 0 && (
+            <Reveal delay={300 + data.insights.length * 140}>
               <Text style={styles.sectionTitle}>Allocation</Text>
               <View style={styles.panel}>
                 {data.cats.map((c, i) => (
@@ -165,15 +278,7 @@ export default function InsightsScreen() {
                       </Text>
                     </View>
                     <View style={styles.track}>
-                      <View
-                        style={[
-                          styles.fill,
-                          {
-                            width: `${Math.max(3, c.share * 100)}%`,
-                            backgroundColor: BAR_PALETTE[i % BAR_PALETTE.length],
-                          },
-                        ]}
-                      />
+                      <GrowBar pct={c.share * 100} color={BAR_PALETTE[i % BAR_PALETTE.length]} />
                     </View>
                   </View>
                 ))}
@@ -181,22 +286,17 @@ export default function InsightsScreen() {
             </Reveal>
           )}
 
-          <Reveal delay={300 + data.insights.length * 140}>
+          <Reveal delay={450 + data.insights.length * 140}>
             <Text style={styles.sectionTitle}>Last 7 Days</Text>
             <View style={styles.panel}>
               <View style={styles.chartRow}>
                 {data.week.map((d, i) => (
                   <View key={`${d.label}-${i}`} style={styles.chartCol}>
                     <View style={styles.chartBarArea}>
-                      <View
-                        style={[
-                          styles.chartBar,
-                          {
-                            height: d.amount > 0 ? Math.max(6, (d.amount / maxWeek) * 80) : 3,
-                            backgroundColor: i === 6 ? colors.purple : colors.black,
-                            opacity: d.amount > 0 ? 1 : 0.15,
-                          },
-                        ]}
+                      <GrowCol
+                        h={d.amount > 0 ? Math.max(6, (d.amount / maxWeek) * 80) : 3}
+                        color={i === 6 ? colors.purple : colors.black}
+                        faded={d.amount <= 0}
                       />
                     </View>
                     <Text style={[styles.chartLabel, i === 6 && { color: colors.purple }]}>
@@ -211,7 +311,7 @@ export default function InsightsScreen() {
             </View>
           </Reveal>
 
-          <Reveal delay={450 + data.insights.length * 140}>
+          <Reveal delay={600 + data.insights.length * 140}>
             <Text style={styles.footnote}>
               Rule-based analysis with least-squares regression, computed on-device. Not financial
               advice.
@@ -293,6 +393,27 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.md,
   },
+  cpfRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  cpfLabel: { color: colors.dim, fontSize: 13, flex: 1 },
+  cpfValue: { color: colors.text, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  cpfDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.separator,
+    marginVertical: 10,
+  },
+  cpfBar: {
+    flexDirection: 'row',
+    height: 8,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
   catRow: { marginBottom: spacing.md - 2 },
   catTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   catName: { color: colors.text, fontSize: 14, fontWeight: '600' },

@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#F5EFE5",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "FinSight uses Face ID to unlock your ledger."
+      }
     },
     "android": {
       "adaptiveIcon": {
